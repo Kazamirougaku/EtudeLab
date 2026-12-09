@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#09090b"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#27272a" stroke-width="10"/>
+  <!-- Stylized tuning fork + sound wave -->
+  <path d="M188 128v132c0 37.6 30.4 68 68 68s68-30.4 68-68V128" fill="none" stroke="#10b981" stroke-width="28" stroke-linecap="round"/>
+  <line x1="256" y1="328" x2="256" y2="396" stroke="#10b981" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="256" cy="212" r="18" fill="#34d399"/>
+  <path d="M116 204c-16 24-16 56 0 80" fill="none" stroke="#34d399" stroke-width="16" stroke-linecap="round" opacity="0.6"/>
+  <path d="M396 204c16 24 16 56 0 80" fill="none" stroke="#34d399" stroke-width="16" stroke-linecap="round" opacity="0.6"/>
+</svg>
