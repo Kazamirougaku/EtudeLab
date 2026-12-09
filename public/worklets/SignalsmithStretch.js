@@ -444,6 +444,7 @@ SignalsmithStretch = ((Module, audioNodeKey) => {
 			}
 		});
 	};
+	createNode.createWasmModule = () => Module();
 	return createNode;
 })(SignalsmithStretch, "signalsmith-stretch");
 // register as a CommonJS/AMD module

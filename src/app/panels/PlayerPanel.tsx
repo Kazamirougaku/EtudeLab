@@ -25,6 +25,7 @@ import { playerEngine } from '../../engines/playerEngine';
 import { useI18n } from '../../i18n/useI18n';
 import { AudioExportModal } from '../components/AudioExportModal';
 import { TransposeHelperCard } from '../components/TransposeHelperCard';
+import { VerticalEqFader } from '../components/VerticalEqFader';
 import { WaveformCanvas } from '../components/WaveformCanvas';
 import { useAppStore } from '../stores/useAppStore';
 
@@ -351,7 +352,7 @@ export function PlayerPanel() {
           ))}
         </div>
 
-        <div className="mt-3 flex-1 overflow-y-auto space-y-3 pb-2">
+        <div className="mt-3 flex-1 overflow-y-auto overflow-x-hidden space-y-3 pb-2">
           {/* Sub-Tab 1: Speed / Pitch + Scenario A Helper */}
           {subTab === 'speedPitch' && (
             <>
@@ -553,27 +554,23 @@ export function PlayerPanel() {
                 className="w-full accent-emerald-500 touch-none"
               />
 
-              {/* 7 Vertical EQ Faders */}
-              <div className="grid grid-cols-7 gap-1.5 pt-2">
+              {/* 7 Vertical EQ Faders (zero horizontal overflow on mobile) */}
+              <div className="grid grid-cols-7 gap-1 pt-2 overflow-hidden">
                 {EQ_BAND_FREQUENCIES.map((freq, idx) => {
                   const gain = state.eqGains[idx] ?? 0;
                   return (
-                    <div key={freq} className="flex flex-col items-center gap-1.5">
-                      <span className="font-mono text-[10px] text-emerald-400">
+                    <div key={freq} className="flex min-w-0 flex-col items-center gap-1.5">
+                      <span className="font-mono text-[10px] text-emerald-400 tabular-nums">
                         {gain > 0 ? `+${gain}` : gain}
                       </span>
-                      <div className="flex h-36 items-center justify-center">
-                        <input
-                          type="range"
-                          min={-12}
-                          max={12}
-                          step={0.5}
-                          value={gain}
-                          onChange={(e) => playerEngine.setEqBand(idx, Number(e.target.value))}
-                          aria-label={`${freq} Hz`}
-                          className="h-2 w-32 -rotate-90 accent-emerald-500 touch-none cursor-pointer"
-                        />
-                      </div>
+                      <VerticalEqFader
+                        value={gain}
+                        min={-12}
+                        max={12}
+                        step={0.5}
+                        label={`${freq} Hz`}
+                        onChange={(v) => playerEngine.setEqBand(idx, v)}
+                      />
                       <span className="font-mono text-[10px] text-zinc-400">
                         {formatEqFreq(freq)}
                       </span>
