@@ -190,7 +190,8 @@ class PlayerEngine {
     this.emit();
 
     try {
-      const ctx = await audioSessionManager.unlock();
+      // Do NOT await ctx.resume() inside file input onChange (non-trusted gesture on iOS Safari)
+      const ctx = audioSessionManager.getContext();
       await this.ensureGraph(ctx);
 
       this.decodedChannels = null;
@@ -242,13 +243,15 @@ class PlayerEngine {
         this.resetTrackSettings();
       }
 
-      // Feed initial buffer into SignalsmithStretch
+      // Feed initial buffer copies into SignalsmithStretch (preserve decodedChannels from transfer)
       if (this.graph) {
         await this.graph.stretch.dropBuffers();
         if (this.isStreamingWav) {
           await this.prepareStreamingWindow(0);
         } else if (this.decodedChannels) {
-          await this.graph.stretch.addBuffers(this.decodedChannels);
+          await this.graph.stretch.addBuffers(
+            this.decodedChannels.map((ch) => new Float32Array(ch)),
+          );
         }
         this.applyAllGraphParams();
       }
@@ -291,12 +294,22 @@ class PlayerEngine {
 
   async play(): Promise<void> {
     if (!this.trackId || this.durationSec <= 0) return;
+    // Register active source BEFORE unlock so iOS Safari sets audioSession.type = 'playback' first
+    audioSessionManager.setSourceActive('player', true, () => this.pause());
     const ctx = await audioSessionManager.unlock();
     await this.ensureGraph(ctx);
     if (!this.graph) return;
 
-    if (this.lastKnownPositionSec >= this.durationSec - 0.05) {
-      this.lastKnownPositionSec = this.loopEnabled ? this.loopA : 0;
+    // SPEC v1.1.1 §1: When A-B Loop is enabled and playhead is outside [loopA, loopB), jump to loopA
+    if (this.loopEnabled && this.loopB > this.loopA) {
+      if (
+        this.lastKnownPositionSec < this.loopA - 0.01 ||
+        this.lastKnownPositionSec >= this.loopB - 0.02
+      ) {
+        this.lastKnownPositionSec = this.loopA;
+      }
+    } else if (this.lastKnownPositionSec >= this.durationSec - 0.05) {
+      this.lastKnownPositionSec = 0;
     }
 
     if (this.isStreamingWav) {
@@ -307,7 +320,6 @@ class PlayerEngine {
     this.isPlaying = true;
     this.lastSyncPerfMs = performance.now();
     this.applyStretchSchedule(true);
-    audioSessionManager.setSourceActive('player', true, () => this.pause());
     this.emit();
   }
 
@@ -457,7 +469,24 @@ class PlayerEngine {
       this.loopA = 0;
       this.loopB = this.durationSec;
     }
-    this.applyStretchSchedule();
+
+    // SPEC v1.1.1 §1: If enabling A-B loop while playhead is outside [loopA, loopB), jump immediately to loopA
+    let jumpedToA = false;
+    if (enabled && this.loopB > this.loopA) {
+      const currentPos = this.getPlaybackPositionSec();
+      if (currentPos < this.loopA - 0.01 || currentPos >= this.loopB - 0.02) {
+        this.lastKnownPositionSec = this.loopA;
+        this.lastSyncPerfMs = performance.now();
+        jumpedToA = true;
+        if (this.isStreamingWav && this.graph) {
+          void this.prepareStreamingWindow(this.loopA).then(() => {
+            if (this.isPlaying) this.applyStretchSchedule(true);
+          });
+        }
+      }
+    }
+
+    this.applyStretchSchedule(jumpedToA);
     this.scheduleSettingsSave();
     this.emit();
   }
@@ -703,8 +732,11 @@ class PlayerEngine {
   private async ensureGraph(ctx: AudioContext): Promise<void> {
     if (this.graph) return;
 
+    // CRITICAL for Safari/WebKit: use numberOfInputs: 1 (unconnected -> inputList[0] = []).
+    // Passing numberOfInputs: 0 makes inputList[0] undefined, crashing SignalsmithStretch.js
+    // line 268 (`inputs[c % inputs.length]`) on the first inactive frame and permanently killing audio!
     const stretch = await createStretchNode(ctx, {
-      numberOfInputs: 0,
+      numberOfInputs: 1,
       numberOfOutputs: 1,
       outputChannelCount: [2],
     });

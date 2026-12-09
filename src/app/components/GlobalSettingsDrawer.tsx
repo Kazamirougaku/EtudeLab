@@ -47,6 +47,13 @@ export function GlobalSettingsDrawer() {
   const setAccidentalPref = useAppStore((s) => s.setAccidentalPref);
   const instrumentKey = useAppStore((s) => s.instrumentKey);
   const setInstrumentKey = useAppStore((s) => s.setInstrumentKey);
+  const keepScreenAwake = useAppStore((s) => s.keepScreenAwake);
+  const setKeepScreenAwake = useAppStore((s) => s.setKeepScreenAwake);
+
+  const wakeLockSupported =
+    typeof navigator !== 'undefined' &&
+    typeof (navigator as Navigator & { wakeLock?: { request?: unknown } }).wakeLock?.request ===
+      'function';
 
   if (!isOpen) return null;
 
@@ -311,6 +318,31 @@ export function GlobalSettingsDrawer() {
                 </button>
               ))}
             </div>
+          </section>
+
+          {/* 7. Screen Wake Lock (SPEC v1.1.1 §5) */}
+          <section className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              {t.settings.wakeLockSection}
+            </h3>
+            <label className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5">
+              <div>
+                <div className="text-sm font-medium text-zinc-100">
+                  {t.settings.wakeLockLabel}
+                </div>
+                <div className="text-[11px] text-zinc-400">
+                  {wakeLockSupported
+                    ? t.settings.wakeLockHint
+                    : t.settings.wakeLockUnsupported}
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={keepScreenAwake}
+                onChange={(e) => setKeepScreenAwake(e.target.checked)}
+                className="h-4 w-4 shrink-0 accent-emerald-500"
+              />
+            </label>
           </section>
         </div>
 

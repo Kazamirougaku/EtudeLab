@@ -50,6 +50,10 @@ export const zhTW = {
     },
     instrumentKeySection: '我的樂器本調',
     instrumentKeyHint: '用於慢速播放器與 MIDI 的「伴奏移調助手」，自動計算最短半音移調距離。',
+    wakeLockSection: '螢幕防休眠',
+    wakeLockLabel: '練習時保持螢幕常亮',
+    wakeLockHint: '前景使用時防止手機自動關閉螢幕（返回桌面即自動釋放）。',
+    wakeLockUnsupported: '此裝置瀏覽器環境不支援 Screen Wake Lock API。',
   },
   temperaments: {
     '12-tet': '12 平均律',
@@ -254,6 +258,7 @@ export const zhTW = {
     minor: '小調',
     dynamicJustIntonation: '動態自適應純律',
     dynamicJiHint: '依下方各小節調性標記即時套用 5-limit 純律（移調時自動同步平移，小調採關係大調純律）。',
+    dynamicJiDisabledHint: '僅於頂部全域音律選擇「純律」時自動啟用與開放切換。',
     keyMarkersTitle: '全曲離線調性標記（Krumhansl-Schmuckler）',
     rescanBtn: '重新掃描',
     addMarkerBtn: '新增轉調點',

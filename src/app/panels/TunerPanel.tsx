@@ -368,6 +368,7 @@ export function TunerPanel() {
                 octaveShift={octaveShift}
                 accidentalPref={accidentalPref}
                 size="xs"
+                dualLayout="inline"
                 className="text-emerald-300"
               />
               <span className="hidden sm:inline font-mono text-[11px] text-zinc-500">

@@ -54,6 +54,10 @@ export const en: TranslationDictionary = {
     instrumentKeySection: 'My Instrument Key',
     instrumentKeyHint:
       'Used by the Transpose Helper in Audio Player & MIDI to compute the shortest semitone shift.',
+    wakeLockSection: 'Screen Wake Lock',
+    wakeLockLabel: 'Keep Screen Awake While Practicing',
+    wakeLockHint: 'Prevents the screen from auto-locking while in foreground.',
+    wakeLockUnsupported: 'Screen Wake Lock API is not supported on this browser.',
   },
   temperaments: {
     '12-tet': '12-TET (Equal)',
@@ -261,6 +265,8 @@ export const en: TranslationDictionary = {
     dynamicJustIntonation: 'Dynamic Adaptive Just Intonation',
     dynamicJiHint:
       'Applies 5-limit Just Intonation per measure marker below (auto-transposes with key shift; minor uses relative major).',
+    dynamicJiDisabledHint:
+      'Available and auto-enabled only when the global temperament is set to Just Intonation.',
     keyMarkersTitle: 'Offline Key Markers (Krumhansl-Schmuckler)',
     rescanBtn: 'Rescan',
     addMarkerBtn: 'Add Marker',

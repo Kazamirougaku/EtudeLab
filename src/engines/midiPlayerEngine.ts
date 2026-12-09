@@ -69,7 +69,7 @@ class MidiPlayerEngine {
   private semitones = 0;
   private fineCents = 0;
   private volume = 0.72;
-  private dynamicJustIntonation = true;
+  private dynamicJustIntonation = false;
   private scoreKey = 0;
   private errorMessage: string | null = null;
 
@@ -99,7 +99,15 @@ class MidiPlayerEngine {
   }
 
   setTuningConfig(config: TuningConfig): void {
+    const prevTemp = this.tuningConfig.temperament;
     this.tuningConfig = { ...config };
+
+    // SPEC v1.1.1 §4: Dynamic Adaptive Just Intonation is linked to global temperament
+    if (config.temperament === 'just-intonation' && prevTemp !== 'just-intonation') {
+      this.dynamicJustIntonation = true;
+    } else if (config.temperament !== 'just-intonation') {
+      this.dynamicJustIntonation = false;
+    }
     this.emit();
   }
 
@@ -395,8 +403,10 @@ class MidiPlayerEngine {
   }
 
   setDynamicJustIntonation(enabled: boolean): void {
-    if (this.dynamicJustIntonation === enabled) return;
-    this.dynamicJustIntonation = enabled;
+    // Only allow enabling Dynamic JI when global temperament is 'just-intonation' (SPEC v1.1.1 §4)
+    const next = this.tuningConfig.temperament === 'just-intonation' ? enabled : false;
+    if (this.dynamicJustIntonation === next) return;
+    this.dynamicJustIntonation = next;
     this.emit();
   }
 
@@ -434,10 +444,12 @@ class MidiPlayerEngine {
 
     if (!best) return null;
     const soundingMidi = Math.max(21, Math.min(108, best.midi + this.semitones));
+    const effectiveDynamicJi =
+      this.dynamicJustIntonation && this.tuningConfig.temperament === 'just-intonation';
     const tuning = resolveMidiNoteTuning(
       best.measureIndex,
       this.tuningConfig,
-      this.dynamicJustIntonation,
+      effectiveDynamicJi,
       this.sequence.keyMarkers,
       this.semitones,
     );
@@ -490,10 +502,12 @@ class MidiPlayerEngine {
     if (!this.sequence) return;
 
     const soundingMidi = Math.max(21, Math.min(108, note.midi + this.semitones));
+    const effectiveDynamicJi =
+      this.dynamicJustIntonation && this.tuningConfig.temperament === 'just-intonation';
     const tuning = resolveMidiNoteTuning(
       note.measureIndex,
       this.tuningConfig,
-      this.dynamicJustIntonation,
+      effectiveDynamicJi,
       this.sequence.keyMarkers,
       this.semitones,
     );

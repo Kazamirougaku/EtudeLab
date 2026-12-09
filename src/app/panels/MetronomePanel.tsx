@@ -67,6 +67,61 @@ export function MetronomePanel() {
   const [patternError, setPatternError] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Local string drafts for Tempo Ramp inputs so mobile Backspace works freely (SPEC v1.1.1 §3)
+  const [rampDrafts, setRampDrafts] = useState({
+    startBpm: String(state.tempoRamp.startBpm),
+    targetBpm: String(state.tempoRamp.targetBpm),
+    everyNMeasures: String(state.tempoRamp.everyNMeasures),
+    stepBpm: String(state.tempoRamp.stepBpm),
+  });
+
+  const handleRampDraftChange = (
+    field: 'startBpm' | 'targetBpm' | 'everyNMeasures' | 'stepBpm',
+    raw: string,
+  ) => {
+    // Allow empty string or digits only while typing
+    const cleaned = raw.replace(/[^0-9]/g, '');
+    setRampDrafts((prev) => ({ ...prev, [field]: cleaned }));
+    // Auto-disable Tempo Ramp while editing to prevent erratic tempo jumps mid-edit
+    if (state.tempoRamp.enabled) {
+      metronomeEngine.setTempoRamp({ enabled: false });
+    }
+  };
+
+  const commitRampDrafts = (overrideEnable?: boolean) => {
+    const startBpm = Math.max(
+      METRONOME_BPM_MIN,
+      Math.min(METRONOME_BPM_MAX, Number(rampDrafts.startBpm) || state.tempoRamp.startBpm),
+    );
+    const targetBpm = Math.max(
+      METRONOME_BPM_MIN,
+      Math.min(METRONOME_BPM_MAX, Number(rampDrafts.targetBpm) || state.tempoRamp.targetBpm),
+    );
+    const everyNMeasures = Math.max(
+      1,
+      Math.min(64, Number(rampDrafts.everyNMeasures) || state.tempoRamp.everyNMeasures),
+    );
+    const stepBpm = Math.max(
+      1,
+      Math.min(100, Number(rampDrafts.stepBpm) || state.tempoRamp.stepBpm),
+    );
+
+    metronomeEngine.setTempoRamp({
+      startBpm,
+      targetBpm,
+      everyNMeasures,
+      stepBpm,
+      ...(overrideEnable !== undefined ? { enabled: overrideEnable } : {}),
+    });
+
+    setRampDrafts({
+      startBpm: String(startBpm),
+      targetBpm: String(targetBpm),
+      everyNMeasures: String(everyNMeasures),
+      stepBpm: String(stepBpm),
+    });
+  };
+
   // Direct DOM refs for 60fps audio-locked beat LEDs & subdivision glow (zero React re-renders)
   const ledRefs = useRef<(HTMLDivElement | null)[]>([]);
   const cellRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -291,78 +346,64 @@ export function MetronomePanel() {
               </div>
             </div>
 
-            {/* Tempo Ramp Settings */}
+            {/* Tempo Ramp Settings (SPEC v1.1.1 §3: inputs always visible; editing auto-unchecks ramp) */}
             <div className="space-y-2 border-t border-zinc-800 pt-2.5">
               <label className="flex min-h-[38px] cursor-pointer items-center justify-between text-xs font-semibold text-zinc-200">
                 <span>{t.metronome.ramp.enable}</span>
                 <input
                   type="checkbox"
                   checked={state.tempoRamp.enabled}
-                  onChange={(e) =>
-                    metronomeEngine.setTempoRamp({ enabled: e.target.checked })
-                  }
+                  onChange={(e) => commitRampDrafts(e.target.checked)}
                   className="h-4 w-4 accent-emerald-500"
                 />
               </label>
 
-              {state.tempoRamp.enabled && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <label className="space-y-1 text-[11px] text-zinc-400">
-                    <span>{t.metronome.ramp.startBpm}</span>
-                    <input
-                      type="number"
-                      min={METRONOME_BPM_MIN}
-                      max={METRONOME_BPM_MAX}
-                      value={state.tempoRamp.startBpm}
-                      onChange={(e) =>
-                        metronomeEngine.setTempoRamp({ startBpm: Number(e.target.value) })
-                      }
-                      className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 font-mono text-xs text-zinc-100"
-                    />
-                  </label>
-                  <label className="space-y-1 text-[11px] text-zinc-400">
-                    <span>{t.metronome.ramp.targetBpm}</span>
-                    <input
-                      type="number"
-                      min={METRONOME_BPM_MIN}
-                      max={METRONOME_BPM_MAX}
-                      value={state.tempoRamp.targetBpm}
-                      onChange={(e) =>
-                        metronomeEngine.setTempoRamp({ targetBpm: Number(e.target.value) })
-                      }
-                      className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 font-mono text-xs text-zinc-100"
-                    />
-                  </label>
-                  <label className="space-y-1 text-[11px] text-zinc-400">
-                    <span>{t.metronome.ramp.everyNMeasures}</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={64}
-                      value={state.tempoRamp.everyNMeasures}
-                      onChange={(e) =>
-                        metronomeEngine.setTempoRamp({
-                          everyNMeasures: Number(e.target.value),
-                        })
-                      }
-                      className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 font-mono text-xs text-zinc-100"
-                    />
-                  </label>
-                  <label className="space-y-1 text-[11px] text-zinc-400">
-                    <span>{t.metronome.ramp.stepBpm}</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={state.tempoRamp.stepBpm}
-                      onChange={(e) =>
-                        metronomeEngine.setTempoRamp({ stepBpm: Number(e.target.value) })
-                      }
-                      className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 font-mono text-xs text-zinc-100"
-                    />
-                  </label>
-                </div>
-              )}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <label className="space-y-1 text-[11px] text-zinc-400">
+                  <span>{t.metronome.ramp.startBpm}</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={rampDrafts.startBpm}
+                    onChange={(e) => handleRampDraftChange('startBpm', e.target.value)}
+                    onBlur={() => commitRampDrafts()}
+                    className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1 text-[11px] text-zinc-400">
+                  <span>{t.metronome.ramp.targetBpm}</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={rampDrafts.targetBpm}
+                    onChange={(e) => handleRampDraftChange('targetBpm', e.target.value)}
+                    onBlur={() => commitRampDrafts()}
+                    className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1 text-[11px] text-zinc-400">
+                  <span>{t.metronome.ramp.everyNMeasures}</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={rampDrafts.everyNMeasures}
+                    onChange={(e) => handleRampDraftChange('everyNMeasures', e.target.value)}
+                    onBlur={() => commitRampDrafts()}
+                    className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1 text-[11px] text-zinc-400">
+                  <span>{t.metronome.ramp.stepBpm}</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={rampDrafts.stepBpm}
+                    onChange={(e) => handleRampDraftChange('stepBpm', e.target.value)}
+                    onBlur={() => commitRampDrafts()}
+                    className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                  />
+                </label>
+              </div>
             </div>
           </div>
         )}

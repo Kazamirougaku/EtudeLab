@@ -6,6 +6,7 @@ import { DesktopNavigationRail, MobileBottomTabBar } from './components/Navigati
 import { TopGlobalBar } from './components/TopGlobalBar';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { usePwaStatus } from './hooks/usePwaStatus';
+import { useWakeLock } from './hooks/useWakeLock';
 import { MetronomePanel } from './panels/MetronomePanel';
 import { MidiPanel } from './panels/MidiPanel';
 import { PlayerPanel } from './panels/PlayerPanel';
@@ -33,9 +34,11 @@ export function App() {
   const desktopDualColumn = useAppStore((s) => s.desktopDualColumn);
   const desktopRightPanel = useAppStore((s) => s.desktopRightPanel);
   const setDesktopRightPanel = useAppStore((s) => s.setDesktopRightPanel);
+  const keepScreenAwake = useAppStore((s) => s.keepScreenAwake);
 
   useGlobalShortcuts();
   usePwaStatus();
+  useWakeLock(keepScreenAwake);
 
   useEffect(() => {
     document.documentElement.lang = locale;

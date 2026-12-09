@@ -14,6 +14,8 @@ export interface JianpuNoteProps {
   octaveShift: -1 | 0 | 1;
   accidentalPref: AccidentalPref;
   size?: JianpuNoteSize;
+  /** 'stacked' = Jianpu above letter (default); 'inline' = left Jianpu + right letter on one row (SPEC v1.1.1 §2) */
+  dualLayout?: 'stacked' | 'inline';
   /** Optional override when precomputed Jianpu data is already available */
   jianpuOverride?: JianpuNoteData;
   className?: string;
@@ -113,6 +115,7 @@ export function JianpuNote({
   octaveShift,
   accidentalPref,
   size = 'md',
+  dualLayout = 'stacked',
   jianpuOverride,
   className = '',
 }: JianpuNoteProps) {
@@ -133,8 +136,14 @@ export function JianpuNote({
   const upperDots = data.octaveOffset > 0 ? data.octaveOffset : 0;
   const lowerDots = data.octaveOffset < 0 ? -data.octaveOffset : 0;
 
+  const isInlineDual = displayMode === 'dual' && dualLayout === 'inline';
+
   return (
-    <span className={`inline-flex flex-col items-center justify-center ${className}`}>
+    <span
+      className={`inline-flex items-center justify-center ${
+        isInlineDual ? 'flex-row gap-1.5' : 'flex-col'
+      } ${className}`}
+    >
       <span className="inline-flex flex-col items-center justify-center">
         <OctaveDots
           count={upperDots}
@@ -156,7 +165,9 @@ export function JianpuNote({
         />
       </span>
       {displayMode === 'dual' && (
-        <span className={`mt-0.5 ${styles.dualSub}`}>{letter}</span>
+        <span className={`${isInlineDual ? '' : 'mt-0.5'} ${styles.dualSub}`}>
+          {letter}
+        </span>
       )}
     </span>
   );

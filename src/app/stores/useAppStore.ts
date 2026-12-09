@@ -25,6 +25,7 @@ export interface AppSettingsState {
   octaveShift: -1 | 0 | 1;
   accidentalPref: AccidentalPref;
   instrumentKey: number;
+  keepScreenAwake: boolean;
 
   // Navigation & layout
   activeTab: MainTabId;
@@ -44,6 +45,7 @@ export interface AppSettingsState {
   setOctaveShift: (shift: -1 | 0 | 1) => void;
   setAccidentalPref: (pref: AccidentalPref) => void;
   setInstrumentKey: (pitchClass: number) => void;
+  setKeepScreenAwake: (enabled: boolean) => void;
   setActiveTab: (tab: MainTabId) => void;
   setDesktopDualColumn: (enabled: boolean) => void;
   setDesktopRightPanel: (tab: MainTabId) => void;
@@ -61,6 +63,7 @@ export const useAppStore = create<AppSettingsState>()(
       octaveShift: 0,
       accidentalPref: 'sharp',
       instrumentKey: 0,
+      keepScreenAwake: true,
 
       activeTab: 'player',
       desktopDualColumn: false,
@@ -78,6 +81,7 @@ export const useAppStore = create<AppSettingsState>()(
       setOctaveShift: (octaveShift) => set({ octaveShift }),
       setAccidentalPref: (accidentalPref) => set({ accidentalPref }),
       setInstrumentKey: (pitchClass) => set({ instrumentKey: normalizePitchClass(pitchClass) }),
+      setKeepScreenAwake: (keepScreenAwake) => set({ keepScreenAwake }),
       setActiveTab: (activeTab) => set({ activeTab }),
       setDesktopDualColumn: (desktopDualColumn) => set({ desktopDualColumn }),
       setDesktopRightPanel: (desktopRightPanel) => set({ desktopRightPanel }),
@@ -94,6 +98,7 @@ export const useAppStore = create<AppSettingsState>()(
         octaveShift: state.octaveShift,
         accidentalPref: state.accidentalPref,
         instrumentKey: state.instrumentKey,
+        keepScreenAwake: state.keepScreenAwake,
         activeTab: state.activeTab,
         desktopDualColumn: state.desktopDualColumn,
         desktopRightPanel: state.desktopRightPanel,

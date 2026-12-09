@@ -59,7 +59,7 @@ export function MidiPanel() {
     midiPlayerEngine.setTuningConfig({ temperament, a4Hz, tonicPitchClass: globalKey });
   }, [temperament, a4Hz, globalKey]);
 
-  // 60fps progress bar + low-frequency active note sync
+  // 60fps progress bar + low-frequency active note sync (holds last note across short articulation gaps to prevent jumping)
   useEffect(() => {
     let rafId = 0;
     let lastNoteKey = '';
@@ -76,13 +76,15 @@ export function MidiPanel() {
       }
 
       const active = midiPlayerEngine.getActiveTopNote();
-      const key = active
-        ? `${active.note.startSec}:${active.soundingMidi}:${active.tuning.tonicPitchClass}`
-        : '';
-
-      if (key !== lastNoteKey) {
-        lastNoteKey = key;
-        setLiveNote(active);
+      if (active) {
+        const key = `${active.note.startSec}:${active.soundingMidi}:${active.tuning.temperament}:${active.tuning.tonicPitchClass}`;
+        if (key !== lastNoteKey) {
+          lastNoteKey = key;
+          setLiveNote(active);
+        }
+      } else if (!state.isPlaying && lastNoteKey !== '') {
+        lastNoteKey = '';
+        setLiveNote(null);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -90,7 +92,7 @@ export function MidiPanel() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [state.durationSec]);
+  }, [state.durationSec, state.isPlaying]);
 
   // Desktop keyboard shortcuts when MidiPanel is active
   useEffect(() => {
@@ -139,10 +141,12 @@ export function MidiPanel() {
 
   const seq = state.sequence;
   const scaledBpm = seq ? Math.round(seq.bpm * state.speed) : 0;
+  const isGlobalJustIntonation = temperament === 'just-intonation';
+  const effectiveDynamicJi = isGlobalJustIntonation && state.dynamicJustIntonation;
 
   const activeMarkerLabel = (() => {
     if (!liveNote || !seq) return '';
-    if (!state.dynamicJustIntonation) {
+    if (!effectiveDynamicJi) {
       return t.temperamentsShort[temperament];
     }
     const marker = getActiveKeyMarker(
@@ -302,21 +306,23 @@ export function MidiPanel() {
           </div>
         )}
 
-        {/* Live Playing Note Highlight Bar (Letter / Jianpu / Dual) */}
-        <div className="flex min-h-[84px] items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-2.5">
+        {/* Live Playing Note Highlight Bar (Fixed height h-[116px] prevents vertical jumping in dual mode) */}
+        <div className="flex h-[116px] shrink-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4">
           {liveNote ? (
             <>
-              <div className="flex items-center gap-3">
-                <JianpuNote
-                  midi={liveNote.soundingMidi}
-                  displayMode={displayMode}
-                  jianpuKey={globalKey}
-                  octaveShift={octaveShift}
-                  accidentalPref={accidentalPref}
-                  size="lg"
-                  className="text-emerald-400"
-                />
-                <div className="space-y-0.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-[100px] w-[72px] shrink-0 items-center justify-center">
+                  <JianpuNote
+                    midi={liveNote.soundingMidi}
+                    displayMode={displayMode}
+                    jianpuKey={globalKey}
+                    octaveShift={octaveShift}
+                    accidentalPref={accidentalPref}
+                    size="lg"
+                    className="text-emerald-400"
+                  />
+                </div>
+                <div className="space-y-0.5 min-w-0">
                   <div className="font-mono text-sm font-semibold text-zinc-100">
                     {liveNote.frequencyHz.toFixed(1)} Hz
                   </div>
@@ -325,7 +331,7 @@ export function MidiPanel() {
                   </div>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <span className="inline-block rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-300">
                   {activeMarkerLabel}
                 </span>
@@ -411,20 +417,27 @@ export function MidiPanel() {
           onApplyTranspose={(st) => midiPlayerEngine.setSemitones(st)}
         />
 
-        {/* Dynamic Adaptive Just Intonation Toggle & Key Markers List */}
+        {/* Dynamic Adaptive Just Intonation Toggle & Key Markers List (SPEC v1.1.1 §4) */}
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 space-y-3">
-          <label className="flex min-h-[44px] cursor-pointer items-start justify-between gap-3">
+          <label
+            className={`flex min-h-[44px] items-start justify-between gap-3 ${
+              isGlobalJustIntonation ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+            }`}
+          >
             <div>
               <div className="text-xs font-semibold text-zinc-100">
                 {t.midi.dynamicJustIntonation}
               </div>
-              <div className="text-[11px] text-zinc-400 mt-0.5">{t.midi.dynamicJiHint}</div>
+              <div className="text-[11px] text-zinc-400 mt-0.5">
+                {isGlobalJustIntonation ? t.midi.dynamicJiHint : t.midi.dynamicJiDisabledHint}
+              </div>
             </div>
             <input
               type="checkbox"
-              checked={state.dynamicJustIntonation}
+              disabled={!isGlobalJustIntonation}
+              checked={effectiveDynamicJi}
               onChange={(e) => midiPlayerEngine.setDynamicJustIntonation(e.target.checked)}
-              className="mt-1 h-4 w-4 shrink-0 accent-emerald-500"
+              className="mt-1 h-4 w-4 shrink-0 accent-emerald-500 disabled:opacity-50"
             />
           </label>
 

@@ -230,7 +230,7 @@ export async function exportProcessedAudio(params: AudioExportParams): Promise<B
 
   const offlineCtx = new OfflineAudioContext(2, outputFrames, sampleRate);
   const stretch = await createStretchNode(offlineCtx, {
-    numberOfInputs: 0,
+    numberOfInputs: 1,
     numberOfOutputs: 1,
     outputChannelCount: [2],
   });
